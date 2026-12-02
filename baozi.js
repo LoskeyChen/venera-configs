@@ -5,12 +5,12 @@ class Baozi extends ComicSource {
   // 唯一标识符
   key = "baozi";
 
-  version = "1.1.6";
+  version = "1.1.7";
 
   minAppVersion = "1.0.0";
 
   // 更新链接
-  url = "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/baozi.js";
+  url = "https://cdn.jsdelivr.net/gh/LoskeyChen/venera-configs@main/baozi.js";
 
   settings = {
     language: {
@@ -26,14 +26,14 @@ class Baozi extends ComicSource {
       title: "主域名",
       type: "select",
       options: [
-        { value: "bzmgcn.com" },
-        { value: "baozimhcn.com" },
-        { value: "webmota.com" },
+        { value: "webmota.com", text: "webmota.com（推荐）" },
         { value: "kukuc.co" },
         { value: "twmanga.com" },
         { value: "dinnerku.com" },
+        { value: "bzmgcn.com", text: "bzmgcn.com（被 gatekeeper 拦截）" },
+        { value: "baozimhcn.com", text: "baozimhcn.com（被 gatekeeper 拦截）" },
       ],
-      default: "bzmgcn.com",
+      default: "webmota.com",
     },
     cdn_domains: {
       title: "图片资源站域名",
@@ -166,7 +166,7 @@ class Baozi extends ComicSource {
         let parts = document.querySelectorAll("div.index-recommend-items");
         let result = {};
         for (let part of parts) {
-          let title = part.querySelector("div.catalog-title").text.trim();
+          let title = part.querySelector(".catalog-title").text.trim();
           let comics = part
             .querySelectorAll("div.comics-card")
             .map((e) => this.parseComic(e));
@@ -392,7 +392,7 @@ class Baozi extends ComicSource {
       let cover = document.querySelector("div.l-content > div > div > amp-img")
         .attributes["src"];
       let author = document
-        .querySelector("h2.comics-detail__author")
+        .querySelector(".comics-detail__author")
         .text.trim();
       let tags = document
         .querySelectorAll("div.tag-list > span")
@@ -487,8 +487,8 @@ class Baozi extends ComicSource {
     loadEp: async (comicId, epId) => {
       const images = [];
 
-      // App版链接
-      let currentPageUrl = `https://appcn.baozimh.com/baozimhapp/comic/chapter/${comicId}/0_${epId}.html`;
+      // 章节页链接：跟随当前主域名（原 appcn.baozimh.com 已不可用）
+      let currentPageUrl = `${this.baseUrl}/comic/chapter/${comicId}/0_${epId}.html`;
 
       const res = await Network.get(currentPageUrl);
       if (res.status !== 200) {
@@ -497,10 +497,10 @@ class Baozi extends ComicSource {
 
       const doc = new HtmlDocument(res.body);
 
-      // 解析当前页图片(App 版)
-      const imageNodes = doc.querySelectorAll(".comic-contain > .chapter-img");
+      // 解析当前页图片：amp-img.comic-contain__item 直接带 data-src
+      const imageNodes = doc.querySelectorAll(".comic-contain .comic-contain__item");
       imageNodes.forEach((imgNode) => {
-        let imgUrl = imgNode.querySelector(".comic-contain__item")?.attributes?.["data-src"];
+        let imgUrl = imgNode.attributes?.["data-src"] || imgNode.attributes?.["src"];
         if (imgUrl) {
           const match = imgUrl.match(/^(https?:\/\/)?([^/\s:]+)(:\d+)?(\/[a-z]comic\/.*)/);
           if (match) {
